@@ -17,7 +17,7 @@ from gurobipy import GRB
 from openpyxl import Workbook
 from time import time
 
-MODEL_FILE = "part1.py"              # model to analyse: "part1.py" (weekly block hours) or "part1.test.py" (daily patterns)
+MODEL_FILE = "part1.test.py"              # model to analyse: "part1.py" (weekly block hours) or "part1.test.py" (daily patterns)
 DATA_FILE  = "DemandGroup17.xlsx"
 RUN_PART1  = True                    # Task 1: route list
 RUN_PART2  = True                    # Task 6: scenarios (about 1-3 min of solver time per scenario)
