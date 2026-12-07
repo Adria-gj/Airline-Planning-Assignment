@@ -352,6 +352,7 @@ def print_results(flights, itins, b, res):
 
     # Dual variables of the first 5 itineraries (not asked, but useful for the discussion)
     print('\nDual variables sigma of the first 5 itineraries (last relaxed RMP):')
+
     for p in list(itins)[:5]:
         print(f"  sigma[{p}] = {res['sigma'][p] + 0:8.2f}")                    # + 0 turns -0.0 into 0.0
 
