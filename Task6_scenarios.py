@@ -19,7 +19,7 @@ BASE_FUEL = M.FUEL
 
 # Every scenario changes some inputs with respect to the base case:
 #   'range'  : factor on the range of the electric aircraft. The battery capacity is scaled by the same factor, so the
-#              energy per km (and the energy cost per km) stays the same: better energy density, same consumption.
+#              energy per km (and the energy cost per km) 
 #   'charge' : factor on the charging time of the electric aircraft
 #   'lease'  : factor on the lease cost of the electric aircraft
 #   'fuel'   : factor on the kerosene price
@@ -71,7 +71,7 @@ def build_scenario(sc):
     for attribute, value in sc.get('ac5', {}).items():
         setattr(Aircrafts[5], attribute, value)
 
-    M.FUEL = BASE_FUEL * sc.get('fuel', 1.0)                     # leg_cost() of the model file uses M.FUEL
+    M.FUEL = BASE_FUEL * sc.get('fuel', 1.0)                     
     d = {(i, j): M.distance(Airports[i], Airports[j]) for i in Airports for j in Airports if i != j}
     Y = {(i, j): 5.9 * d[i, j]**-0.76 + 0.043 for (i, j) in d}
     Routes = M.generate_routes(hub, Airports, Aircrafts, d)
@@ -83,7 +83,7 @@ RESULT = {}
 
 def store_result(model, hub, Airports, Aircrafts, Routes, z, AC, *other):
     """Used instead of the model file's print_model_result during the scenarios: only stores what Task 6 needs."""
-    RESULT['profit'] = model.ObjVal + 0.0                   # + 0.0 avoids printing '-0'
+    RESULT['profit'] = model.ObjVal + 0.0                   
     RESULT['fleet']  = {k: round(AC[k].X) for k in Aircrafts}
     RESULT['elec']   = {Routes[r].name(): round(var.X) for (r, k), var in z.items()
                         if Aircrafts[k].electric and var.X > 0.5}
@@ -101,8 +101,8 @@ def force_ac5(n):
 
 def solve_scenario(sc):
     hub, Airports, q, Aircrafts, d, Y, Routes = build_scenario(sc)
-    M.print_model_result = store_result                         # store results instead of printing the full report
-    M.plot_results = lambda *args: None                         # do not overwrite the figures of the main run
+    M.print_model_result = store_result                         
+    M.plot_results = lambda *args: None                         
     M.Model = force_ac5(sc['min_ac5']) if sc.get('min_ac5') else gurobipy.Model
     RESULT.clear()
     M.Network_Fleet_Problem(hub, Airports, Aircrafts, Routes, q, d, Y)
@@ -111,7 +111,7 @@ def solve_scenario(sc):
 
 
 def run_scenarios():
-    gurobipy.setParam('OutputFlag', 0)                          # silent solver; one line per scenario is printed
+    gurobipy.setParam('OutputFlag', 0)                          
     wb = Workbook()
     ws = wb.active
     ws.append(['Scenario', 'Weekly profit [EUR]'] + [f'AC{k}' for k in M.AC_DATA]
