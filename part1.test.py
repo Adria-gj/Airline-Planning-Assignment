@@ -175,6 +175,19 @@ def check_model_status(model):
             exit(0)
         print('Optimization was stopped with status', status)
 
+def print_route_counts(Routes,Aircrafts):
+    print("Feasible routes by aircraft type:")
+    for k in Aircrafts:
+        direct = sum(1 for r in Routes if len(r.nodes) == 3 and k in r.types)
+        triangular = sum(1 for r in Routes if len(r.nodes) == 4 and k in r.types)
+        print(f'  AC{k:<7} {direct:>10} {triangular:>12} {direct + triangular:>10}')
+
+    direct_total = sum(1 for r in Routes if len(r.nodes) ==3)
+    triangular_total = sum(1 for r in Routes if len(r.nodes) ==4)
+
+    print(f'  {"Unique routes":<10} {direct_total:>10} {triangular_total:>12} {len(Routes):>10}')
+    print(f'\nTotal routes with at least one feasible aircraft: {len(Routes)}')
+
 
 #=============================================================================================================================
 #  Optimization of the model through Gurobi
@@ -513,7 +526,7 @@ if __name__ == '__main__':
     Y = {(i, j): 5.9 * d[i, j]**-0.76 + 0.043 for (i, j) in d}       # yield [EUR/RPK] (Appendix A)
 
     Routes = generate_routes(hub, Airports, Aircrafts, d)
-    print(f'{len(Routes)} feasible routes generated')
+    print_route_counts(Routes, Aircrafts)
 
     start_time = time()
     Network_Fleet_Problem(hub, Airports, Aircrafts, Routes, q, d, Y)
