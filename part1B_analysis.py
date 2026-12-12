@@ -1,16 +1,8 @@
-"""
-Assignment Part 1, Question 1B
-Verification and sensitivity analysis of the Passenger Mix Flow model of part 1B
-Southern Star (hub: Madrid)
 
-This script re-uses the functions of part1B.py to check the results:
- - Part A: verification with the worked example of Lecture 4, for which the answer is known
- - Part B: column generation versus the full model 
- - Part C: Check of the dual variables: what really happens if a flight gets one seat more or less?
- - Part D: is the optimal passenger mix unique?
- - Part E: sensitivity analysis on the recapture rules, the capacity and the demand
- - Part F: effect of the number of columns that is added per iteration
-"""
+#Group 17
+#Adrià Gascón Juan 5987725
+# Gonzalo Fernández Salamanca 5730651
+#Job Ruijters 5073138
 
 
 # Imports

@@ -1,10 +1,15 @@
+#Group 17
+#Adrià Gascón Juan 5987725
+# Gonzalo Fernández Salamanca 5730651
+#Job Ruijters 5073138
+
 
 import importlib.util
 import gurobipy
 from openpyxl import Workbook
 from time import time
 
-MODEL_FILE = "part1.test.py"         # model used in the report (daily patterns)
+MODEL_FILE = "part1A.py"         # model used in the report (daily patterns)
 DATA_FILE  = "DemandGroup17.xlsx"
 
 
@@ -31,7 +36,7 @@ BASE_FUEL = M.FUEL
 REALISTIC = {'lease': 8000, 'seats': 60, 'speed': 550, 'BT': 12, 'CT': 560}
 
 SCENARIOS = [
-    # ---- Part A ----
+    # Part A 
     dict(name='Base case'),
     dict(name='Range x1.5',            range=1.5),
     dict(name='Range x2',              range=2.0),
@@ -44,7 +49,7 @@ SCENARIOS = [
     dict(name='Slots x2',              slots=2.0),
     dict(name='Forced 1 x AC5',        min_ac5=1),
     dict(name='Future 2035',           range=2.0, charge=0.5, fuel=1.5, lease=0.75),
-    # ---- Part B: range x2 + one realistic AC5 improvement at a time, then all of them together ----
+    # Part B: range x2 + one realistic AC5 improvement at a time, then all of them together
     dict(name='AC5 lease 8000',        range=2.0, ac5={'lease': REALISTIC['lease']}),
     dict(name='AC5 60 seats',          range=2.0, ac5={'seats': REALISTIC['seats']}),
     dict(name='AC5 550 km/h',          range=2.0, ac5={'speed': REALISTIC['speed']}),
@@ -55,7 +60,6 @@ SCENARIOS = [
 
 
 def build_scenario(sc):
-    """Read the data again and apply the changes of scenario sc (same steps as the main block of the model file)."""
     hub, Airports, q = M.read_data(DATA_FILE)
     for s, A in Airports.items():
         if s != hub:
@@ -154,10 +158,6 @@ def plot_range_figure():
     fig.savefig('task6_electric_routes_vs_range.png', dpi=300, bbox_inches='tight')
     plt.close('all')
     print('Figure saved: task6_electric_routes_vs_range.png')
-
-
-
-#  Run the program
 
 if __name__ == '__main__':
     plot_range_figure()

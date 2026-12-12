@@ -1,9 +1,8 @@
-# #=============================================================================================================================
-# # AE4423 Airline Planning & Optimisation - Assignment Part 1, Question 1A
-# # Network & Fleet Development (route-based hub-and-spoke model with triangular routes and electric aircraft)
-# # Group 17 - Southern Star (hub: Madrid)
-# # Names / student IDs: ...
-# #=============================================================================================================================
+#Group 17
+#Adrià Gascón Juan 5987725
+# Gonzalo Fernández Salamanca 5730651
+#Job Ruijters 5073138
+
 from gurobipy import *
 from openpyxl import *
 from time import *
@@ -11,9 +10,9 @@ from math import *
 from itertools import permutations
 
 
-#=============================================================================================================================
+
 #  Parameters (Appendices A, B, D)
-#=============================================================================================================================
+
 LF        = 0.8      # maximum average load factor
 FUEL      = 1.42     # fuel price [EUR/gallon]
 ENERGY    = 0.07     # energy price [EUR/kWh]
@@ -27,9 +26,9 @@ AC_DATA = {1: (550,  45,   25,  0,    1500, 1400,  15000,  300,  750, 1.0,     0
            5: (480,  48,   25, 45,    1000,  950,  16000,  120,  750, 0.0,  8216,   9, True)}
 
 
-#=============================================================================================================================
+
 #  Classes for airports, aircraft types and routes
-#=============================================================================================================================
+
 class Airport:
     def __init__(self, code, lat, lon, runway, slots):
         self.code   = code
@@ -57,24 +56,23 @@ class Route:
         return '-'.join(self.nodes)
 
     def legs_used(self, origin, destination):
-        """Indices of the legs a passenger uses travelling origin -> destination on this route.
-        The hub appears at the start AND the end: as an origin we use the start, as a destination the end."""
+        
         a = 0 if origin == self.nodes[0] else self.nodes.index(origin)
         b = len(self.nodes) - 1 if destination == self.nodes[-1] else self.nodes.index(destination)
         return list(range(a, b)) if a < b else []
 
 
-#=============================================================================================================================
+
 #  Auxiliary functions
-#=============================================================================================================================
+
 def distance(A, B):
-    """Great-circle distance in km (Appendix C)."""
+    
     p1, p2, l1, l2 = radians(A.lat), radians(B.lat), radians(A.lon), radians(B.lon)
     return 6371 * 2 * asin(sqrt(sin((p1 - p2) / 2)**2 + cos(p1) * cos(p2) * sin((l1 - l2) / 2)**2))
 
 
 def read_data(file):
-    """Read hub, airports and weekly demand from the group Excel file."""
+    
     wb   = load_workbook(file, data_only=True)
     rows = [r for r in wb.active.iter_rows(values_only=True) if any(c is not None for c in r)]
 
@@ -94,14 +92,14 @@ def read_data(file):
 
 
 def leg_cost(ac, i, j, d, hub):
-    """Operating cost of one flight leg (Appendix B). 30% discount on CX, CT, CF if the leg touches the hub."""
+    
     cost   = ac.CX + ac.CT * d[i, j] / ac.speed + ac.CF * FUEL / 1.5 * d[i, j]
     energy = ENERGY * ac.battery * d[i, j] / ac.range if ac.electric else 0
     return (0.7 * cost if hub in (i, j) else cost) + energy
 
 
 def leg_time(ac, i, j, d, hub):
-    """Flight time + turnaround at arrival [h]. Kerosene: TAT x1.5 into the hub. Electric: + charging time at the hub."""
+    
     if ac.electric:
         tat = ac.TAT + (ac.charge if j == hub else 0)
     else:
@@ -110,7 +108,7 @@ def leg_time(ac, i, j, d, hub):
 
 
 def generate_routes(hub, Airports, Aircrafts, d):
-    """Task 1: all H-i-H and H-i-j-H routes, and the aircraft types that can fly each of them."""
+   
     spokes = [a for a in Airports if a != hub]
     all_routes = [Route([hub, i, hub]) for i in spokes] + \
                  [Route([hub, i, j, hub]) for i, j in permutations(spokes, 2)]
@@ -147,16 +145,13 @@ def check_model_status(model):
         print('Optimization was stopped with status', status)
 
 
-#=============================================================================================================================
-#  Optimization of the model through Gurobi
-#=============================================================================================================================
 def Network_Fleet_Problem(hub, Airports, Aircrafts, Routes, q, d, Y):
 
     model  = Model("Network_Fleet")
     spokes = [a for a in Airports if a != hub]
     R      = range(len(Routes))
 
-    # ---------------- Decision variables ----------------
+    # Decision variables
     z  = {}   # z[r,k]      weekly frequency of route r with aircraft type k              (integer)
     AC = {}   # AC[k]       number of aircraft of type k leased                           (integer)
     x  = {}   # x[i,j,r]    passengers i->j on route r without connecting at the hub
@@ -188,25 +183,24 @@ def Network_Fleet_Problem(hub, Airports, Aircrafts, Routes, q, d, Y):
                         wo[i, j, r] = model.addVar(name=f'wo({i},{j},{r})')
     model.update()
 
-    # ---------------- Objective: maximise weekly profit ----------------
+    # Objective: maximise weekly profit 
     revenue  = quicksum(Y[i, j] * d[i, j] * x[i, j, r] for (i, j, r) in x) \
              + quicksum(0.8 * Y[i, j] * d[i, j] * w[i, j] for (i, j) in w)        # transfer pax pay 20% less
     op_costs = quicksum(Routes[r].cost[k] * z[r, k] for (r, k) in z)
     leasing  = quicksum(Aircrafts[k].lease * AC[k] for k in Aircrafts)
     model.setObjective(revenue - op_costs - leasing, GRB.MAXIMIZE)
 
-    # ---------------- C1: demand ----------------
+    #  C1: demand 
     for (i, j) in q:
         if i != j and q[i, j] > 0:
             model.addConstr(quicksum(x[i, j, r] for r in R if (i, j, r) in x)
                             + (w[i, j] if (i, j) in w else 0) <= q[i, j], name=f'Demand({i},{j})')
 
-    # ---------------- C1*: every connecting passenger flies one flight into and one flight out of the hub --------------
     for (i, j) in w:
         model.addConstr(quicksum(wi[i, j, r] for r in R if (i, j, r) in wi) == w[i, j], name=f'TransferIn({i},{j})')
         model.addConstr(quicksum(wo[i, j, r] for r in R if (i, j, r) in wo) == w[i, j], name=f'TransferOut({i},{j})')
 
-    # ---------------- C2: capacity on every leg of every route ----------------
+    # C2: capacity on every leg of every route 
     for r in R:
         route = Routes[r]
         seats = quicksum(Aircrafts[k].seats * LF * z[r, k] for k in route.types)
@@ -216,16 +210,15 @@ def Network_Fleet_Problem(hub, Airports, Aircrafts, Routes, q, d, Y):
             pax += quicksum(wo[i, j, s] for (i, j, s) in wo if s == r and l in route.legs_used(hub, j))
             model.addConstr(pax <= seats, name=f'Capacity({route.name()},{a}-{b})')
 
-    # ---------------- C3: flow balance -> not needed, every rotation starts and ends at the hub ----------------
 
-    # ---------------- C4: aircraft productivity (weekly block hours) ----------------
+    #  C3: aircraft productivity (weekly block hours)
     for k, ac in Aircrafts.items():
         model.addConstr(quicksum(Routes[r].time[k] * z[r, k] for r in R if (r, k) in z)
                         <= ac.BT * DAYS * AC[k], name=f'BlockTime({k})')
 
-    # ---------------- C5: range & runway -> handled in generate_routes (z only exists for feasible routes) --------------
+    # C4: range & runway -> handled in generate_routes (z only exists for feasible routes)
 
-    # ---------------- C6: weekly landing slots at the spokes ----------------
+    #  C5: weekly landing slots at the spokes 
     for s in spokes:
         model.addConstr(quicksum(z[r, k] for (r, k) in z if s in Routes[r].spokes)
                         <= Airports[s].slots, name=f'Slots({s})')
@@ -241,16 +234,15 @@ def Network_Fleet_Problem(hub, Airports, Aircrafts, Routes, q, d, Y):
     plot_results(hub, Airports, Aircrafts, Routes, z)
 
 
-#=============================================================================================================================
 #  Print results (Task 5)
-#=============================================================================================================================
+
 def print_model_result(model, hub, Airports, Aircrafts, Routes, z, AC, x, wi, wo, w, d, Y):
     rev_direct   = sum(Y[i, j] * d[i, j] * x[i, j, r].X for (i, j, r) in x)
     rev_transfer = sum(0.8 * Y[i, j] * d[i, j] * w[i, j].X for (i, j) in w)
     op_costs     = sum(Routes[r].cost[k] * z[r, k].X for (r, k) in z)
     leasing      = sum(Aircrafts[k].lease * round(AC[k].X) for k in Aircrafts)
 
-    print('\n================ RESULTS ================')
+    print('\nRESULTS ')
     print('Weekly profit      = %10.0f EUR' % model.ObjVal)
     print('  Revenue direct   = %10.0f EUR' % rev_direct)
     print('  Revenue transfer = %10.0f EUR' % rev_transfer)
@@ -291,9 +283,9 @@ def print_model_result(model, hub, Airports, Aircrafts, Routes, z, AC, x, wi, wo
             print(f'  {s}: {used:.0f}/{A.slots}')
 
 
-#=============================================================================================================================
-#  Figures for the report (network map + slot usage)
-#=============================================================================================================================
+
+#  Figures for the report 
+
 def plot_results(hub, Airports, Aircrafts, Routes, z):
     import matplotlib.pyplot as plt
     from matplotlib.lines import Line2D
@@ -320,7 +312,7 @@ def plot_results(hub, Airports, Aircrafts, Routes, z):
                 key = (tuple(sorted((a, b))), k)
                 links[key] = links.get(key, 0) + f
 
-    # ---------------- Figure 1: network map ----------------
+    #  network map 
     c = cos(radians(Airports[hub].lat))                       # simple equirectangular projection around the hub
     X = {a: A.lon * c for a, A in Airports.items()}
     Yp = {a: A.lat for a, A in Airports.items()}
@@ -361,39 +353,9 @@ def plot_results(hub, Airports, Aircrafts, Routes, z):
     fig.tight_layout()
     fig.savefig('network_map.png', dpi=300, bbox_inches='tight')
 
-    # ---------------- Figure 2: slot usage per spoke ----------------
-    spokes = sorted([a for a in Airports if a != hub], key=lambda a: Airports[a].slots)
-    used = {s: sum(var.X for (r, k), var in z.items() if s in Routes[r].spokes) for s in spokes}
-
-    fig, ax = plt.subplots(figsize=(7, 6))
-    yy = range(len(spokes))
-    ax.barh(yy, [Airports[s].slots for s in spokes], height=0.6, color=TRACK, label='Available')
-    ax.barh(yy, [used[s] for s in spokes], height=0.6, color=COLORS[1], label='Used')
-    for i, s in enumerate(spokes):
-        full = round(used[s]) >= Airports[s].slots
-        ax.text(Airports[s].slots + 0.2, i, f'{used[s]:.0f}/{Airports[s].slots}' + ('  full' if full else ''),
-                va='center', fontsize=8, color=INK if full else MUTED)
-    ax.set_yticks(list(yy))
-    ax.set_yticklabels(spokes, fontsize=8)
-    ax.set_xlabel('Weekly landing slots', fontsize=9, color=INK)
-    ax.set_title('Slot usage per spoke airport', fontsize=11, color=INK, loc='left')
-    ax.legend(frameon=False, fontsize=8, loc='lower right')
-    for side in ('top', 'right'):
-        ax.spines[side].set_visible(False)
-    ax.spines['left'].set_color('#c3c2b7')
-    ax.spines['bottom'].set_color('#c3c2b7')
-    ax.tick_params(colors=MUTED)
-    ax.grid(axis='x', color=TRACK, lw=0.5)
-    ax.set_axisbelow(True)
-    fig.tight_layout()
-    fig.savefig('slot_usage.png', dpi=300, bbox_inches='tight')
-    plt.close('all')
-    print('\nFigures saved: network_map.png, slot_usage.png')
 
 
-#=============================================================================================================================
-#  Run the program
-#=============================================================================================================================
+
 if __name__ == '__main__':
     hub, Airports, q = read_data("DemandGroup17.xlsx")
     Aircrafts = {k: Aircraft(k, AC_DATA[k]) for k in AC_DATA}

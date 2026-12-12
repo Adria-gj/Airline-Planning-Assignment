@@ -1,9 +1,7 @@
-"""
-Assignment Part 1 - Question 1B
-Passenger Mix Flow problem (keypath formulation of Lecture 4, solved with column generation)
-Southern Star
-Hub = Madrid
-"""
+#Group 17
+#Adrià Gascón Juan 5987725
+# Gonzalo Fernández Salamanca 5730651
+#Job Ruijters 5073138
 
 
 # Imports
